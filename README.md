@@ -15,11 +15,11 @@ report with time to detect (TTD), time to recover (TTR) and a postmortem draft.
 These are real runs on a laptop (Docker Desktop, 6 GB), with the alert windows compressed x20
 (drill mode, see below). The full reports are in [docs/examples/](docs/examples/).
 
-| Scenario         | Fault                                         | Alert                                  | TTD | TTR | Result |
-| ---------------- | --------------------------------------------- | -------------------------------------- | --- | --- | ------ |
-| `dependency-5xx` | Toxiproxy disables the Postgres proxy         | `SLOErrorBudgetBurnPage` availability  | 20s | 95s | pass   |
-| `db-latency`     | +800 ms on every Postgres reply               | `SLOErrorBudgetBurnPage` latency       | 60s | 85s | pass   |
-| `api-crash-loop` | API container killed every 10 s (4 s down)    | `StreamlabApiCrashLooping`             | 30s | 55s | pass   |
+| Scenario         | Fault                                      | Alert                                 | TTD | TTR | Result |
+| ---------------- | ------------------------------------------ | ------------------------------------- | --- | --- | ------ |
+| `dependency-5xx` | Toxiproxy disables the Postgres proxy      | `SLOErrorBudgetBurnPage` availability | 20s | 95s | pass   |
+| `db-latency`     | +800 ms on every Postgres reply            | `SLOErrorBudgetBurnPage` latency      | 60s | 85s | pass   |
+| `api-crash-loop` | API container killed every 10 s (4 s down) | `StreamlabApiCrashLooping`            | 30s | 55s | pass   |
 
 The first `dependency-5xx` run **failed**, and that was the useful part: the page kept firing
 for about 95 s after the database came back, while the scenario allowed 90 s. The slow pair of
