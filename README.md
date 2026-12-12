@@ -46,8 +46,8 @@ workspace/
   gameday-in-a-box/   this repo
 ```
 
-(Inside the Self-made monorepo both folders are already side by side. Set `STREAMLAB_DIR` if your
-streamlab lives elsewhere.)
+Set `STREAMLAB_DIR` if your streamlab checkout lives elsewhere. Only `make up`, `make drill(s)` and
+the full `ci/run.sh` need it; the fast CI and the tests run without streamlab or Docker.
 
 ```bash
 make venv PYTHON=python3.12                     # .venv with the runner (any Python 3.10+)
@@ -119,8 +119,8 @@ Exit codes: 0 pass, 1 fail, 2 aborted.
   [scripts/stack.sh](scripts/stack.sh)). It doesn't change streamlab. It points the API's
   `DATABASE_URL` at Toxiproxy, moves the published ports and swaps the API healthcheck to
   `/healthz` (the lean profile leaves SeaweedFS out). The compose project is called `gameday`.
-- **Alerts** come from slo-compiler (a sibling project that compiles OpenSLO-style YAML into
-  tested burn-rate rules), run on [slo/streamlab.yaml](slo/streamlab.yaml). Its production output is committed in
+- **Alerts** come from [slo-compiler](https://github.com/NoelKhan/slo-compiler) (a companion
+  project that compiles OpenSLO-style YAML into tested burn-rate rules), run on [slo/streamlab.yaml](slo/streamlab.yaml). Its production output is committed in
   `config/rules/slo/`, and `gameday rules` writes drill copies to `config/rules/drill/`. The
   generated Grafana dashboards are in `config/grafana/dashboards/`. So the repo works without
   slo-compiler installed; `make rules` regenerates everything when it is installed.
@@ -175,4 +175,11 @@ scripts/stack.sh       up/down           tests/           unit + replay tests, r
 ci/run.sh, ci/drill.sh local CI          docs/examples/   reports from real drills
 ```
 
-MIT licensed. See [CONTRIBUTING.md](CONTRIBUTING.md) and [ROADMAP.md](ROADMAP.md).
+## Contributing
+
+Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[code of conduct](CODE_OF_CONDUCT.md). [ROADMAP.md](ROADMAP.md) lists the v2 ideas.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

@@ -9,7 +9,7 @@ SCENARIO ?= scenarios/dependency-5xx.yaml
 venv:
 	$(PYTHON) -m venv .venv && .venv/bin/pip install -q -e '.[dev]'
 
-# Recompile the SLO rules with slo-compiler (pip install -e ../slo-compiler, or from PyPI later),
+# Recompile the SLO rules with slo-compiler (pip install git+https://github.com/NoelKhan/slo-compiler),
 # keep its production output in config/rules/slo, then write the drill-mode copies.
 rules:
 	rm -rf .data/slo-out

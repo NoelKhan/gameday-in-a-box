@@ -1,8 +1,8 @@
 # Contributing to gameday-in-a-box
 
-Issues and pull requests are welcome. This project is developed inside a larger monorepo
-(Self-made), and accepted pull requests are applied there and synced out, so your commit may
-land with a different hash.
+Issues and pull requests are welcome. Accepted pull requests may be applied upstream and synced
+back, so your commit can land with a different hash. Please follow the
+[code of conduct](CODE_OF_CONDUCT.md).
 
 ## Setup and checks
 
@@ -18,4 +18,4 @@ If you change a scenario's timings or the runner's polling, record new fixtures 
 `tests/fixtures/`.
 
 Don't edit `config/rules/slo/` or `config/rules/drill/` by hand: change `slo/streamlab.yaml` and
-run `make rules` (needs `slo-compiler` installed in the venv).
+run `make rules` (needs [slo-compiler](https://github.com/NoelKhan/slo-compiler) installed in the venv).
