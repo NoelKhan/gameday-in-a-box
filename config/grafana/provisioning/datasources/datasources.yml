@@ -1,0 +1,21 @@
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://gd-prometheus:9090
+    isDefault: true
+  - name: Alertmanager
+    uid: alertmanager
+    type: alertmanager
+    access: proxy
+    url: http://gd-alertmanager:9093
+    jsonData:
+      implementation: prometheus
+  # only up with GAMEDAY_PROFILES=logs; the runner pushes its timeline as {job="gameday"}
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://gd-loki:3100

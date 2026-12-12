@@ -1,0 +1,11 @@
+# Drill-mode Alertmanager: short waits so detection time reflects Prometheus, not batching.
+# The receiver does nothing; the runner reads /api/v2/alerts. Point it at a webhook or Slack
+# to rehearse the paging path too.
+route:
+  receiver: drill-null
+  group_by: ['alertname', 'slo']
+  group_wait: 5s
+  group_interval: 10s
+  repeat_interval: 1h
+receivers:
+  - name: drill-null

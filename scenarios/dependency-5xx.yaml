@@ -1,0 +1,16 @@
+name: dependency-5xx
+description: >-
+  The database refuses connections (the Toxiproxy proxy is disabled). Every GET /api/videos
+  fails with a 500, so the availability SLO (99.9%) must page and clear once the database is back.
+tags: [database, availability]
+load: { rps: 10, path: /api/videos }
+baseline: 30s
+fault:
+  type: proxy_down
+  proxy: postgres
+  hold_max: 2m
+expect:
+  - alert: SLOErrorBudgetBurnPage
+    labels: { slo: streamlab-api-availability }
+    fires_within: 90s
+    resolves_within: 150s

@@ -1,0 +1,19 @@
+name: api-crash-loop
+description: >-
+  The API container is killed, restarted 4 s later, killed again 6 s after that, and so on. A
+  crash-looping API stops exporting metrics, so the SLO alerts go quiet; the target-health alert
+  (StreamlabApiCrashLooping in config/rules/gameday.rules.yml) must catch it.
+tags: [process, availability]
+load: { rps: 10, path: /api/videos }
+baseline: 30s
+fault:
+  type: crash_loop
+  container: gameday-api-1
+  down_for: 4s
+  up_for: 6s
+  hold_max: 2m
+expect:
+  - alert: StreamlabApiCrashLooping
+    labels: { service: streamlab-api }
+    fires_within: 90s
+    resolves_within: 2m

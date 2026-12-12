@@ -1,0 +1,19 @@
+# Hand-written alerts that slo-compiler does not generate. Already at drill scale (a production
+# version would use 5m/15m windows): a crash-looping API stops serving metrics, so the SLO
+# alerts go quiet exactly when they are needed and only target health can see it.
+groups:
+  - name: gameday:streamlab-api:health
+    rules:
+      - alert: StreamlabApiCrashLooping
+        expr: |-
+          (avg_over_time(up{job="streamlab-api"}[1m]) < 0.9)
+          or
+          (changes(process_start_time_seconds{job="streamlab-api"}[1m]) >= 2)
+        for: 10s
+        labels:
+          severity: page
+          service: streamlab-api
+          team: streamlab
+        annotations:
+          summary: 'streamlab-api is restarting or failing scrapes'
+          description: The API missed more than 10% of scrapes in the last minute, or restarted twice in one minute.

@@ -1,0 +1,19 @@
+name: db-latency
+description: >-
+  Postgres answers 800 ms late (a Toxiproxy latency toxic between the API and the database).
+  GET /api/videos now takes over a second, so the latency SLO (99% under 500 ms) burns its
+  budget far faster than 14.4x and must page.
+tags: [database, latency]
+load: { rps: 10, path: /api/videos }
+baseline: 30s
+fault:
+  type: latency
+  proxy: postgres
+  latency_ms: 800
+  jitter_ms: 50
+  hold_max: 2m
+expect:
+  - alert: SLOErrorBudgetBurnPage
+    labels: { slo: streamlab-api-latency }
+    fires_within: 90s
+    resolves_within: 150s

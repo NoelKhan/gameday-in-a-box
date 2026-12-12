@@ -1,0 +1,80 @@
+# gameday-in-a-box overlay. Used together with streamlab's own compose file:
+#   docker compose -f $STREAMLAB_DIR/infra/compose.yaml -f compose.gameday.yaml ...
+# (scripts/stack.sh does this). With several -f files every relative path resolves against the
+# first file's folder (streamlab/infra), so this file only uses ${GAMEDAY_DIR} absolute paths.
+#
+# Lean profile: postgres + api from streamlab, plus toxiproxy, prometheus, alertmanager and
+# grafana. SeaweedFS, MediaMTX, the worker and the web app are not started. Loki is opt-in
+# (`--profile logs`). Ports are moved so a running streamlab dev stack is not disturbed.
+
+services:
+  postgres:
+    ports: !override
+      - '127.0.0.1:15433:5432'
+
+  # Toxiproxy sits between the API and Postgres; faults are toxics on the `postgres` proxy.
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    command: ['-host=0.0.0.0', '-config=/config/toxiproxy.json', '-proxy-metrics']
+    ports:
+      - '127.0.0.1:18474:8474'
+    volumes:
+      - ${GAMEDAY_DIR:?set GAMEDAY_DIR}/config/toxiproxy.json:/config/toxiproxy.json:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    environment:
+      DATABASE_URL: postgresql://streamlab:streamlab@toxiproxy:15432/streamlab_app
+    ports: !override
+      - '127.0.0.1:18080:8080'
+    # readyz also pings SeaweedFS, which the lean profile leaves out
+    healthcheck: !override
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:8080/healthz']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    depends_on: !override
+      toxiproxy: { condition: service_started }
+
+  gd-prometheus:
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=6h
+      - --web.enable-lifecycle
+    ports:
+      - '127.0.0.1:19090:9090'
+    volumes:
+      - ${GAMEDAY_DIR}/config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ${GAMEDAY_DIR}/config/rules:/etc/prometheus/rules:ro
+
+  gd-alertmanager:
+    image: prom/alertmanager:v0.31.1
+    command: ['--config.file=/etc/alertmanager/alertmanager.yml']
+    ports:
+      - '127.0.0.1:19093:9093'
+    volumes:
+      - ${GAMEDAY_DIR}/config/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+
+  gd-grafana:
+    image: grafana/grafana:12.4.16
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ADMIN_PASSWORD: ${GAMEDAY_GRAFANA_PASSWORD:-gameday}
+      GF_USERS_DEFAULT_THEME: dark
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+    ports:
+      - '127.0.0.1:13001:3000'
+    volumes:
+      - ${GAMEDAY_DIR}/config/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ${GAMEDAY_DIR}/config/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+  # opt-in: `GAMEDAY_PROFILES=logs scripts/stack.sh up`. The runner pushes its timeline here.
+  gd-loki:
+    profiles: ['logs']
+    image: grafana/loki:3.6.0
+    ports:
+      - '127.0.0.1:13100:3100'
