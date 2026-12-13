@@ -15,8 +15,6 @@ from .load import NullLoad
 from .scenario import Expectation, Scenario
 from .transport import Clock, TransportError
 
-API_UP = 'up{job="streamlab-api"}'
-
 
 @dataclass
 class Event:
@@ -32,6 +30,7 @@ class Outcome:
     labels: dict
     fires_within: float
     resolves_within: float
+    quiet: bool = False
     pending_at: float | None = None
     prom_firing_at: float | None = None
     notified_at: float | None = None  # first poll with the alert active in Alertmanager
@@ -94,7 +93,7 @@ class Runner:
         self.echo = echo
         self.result = Result(scenario.name, scenario.description, injector.describe, poll=scenario.poll)
         self.result.outcomes = [
-            Outcome(e.key, e.alert, e.labels, e.fires_within, e.resolves_within) for e in scenario.expect
+            Outcome(e.key, e.alert, e.labels, e.fires_within, e.resolves_within, e.quiet) for e in scenario.expect
         ]
         self._seen_am: set[str] = set()
         self._injected = False
@@ -153,15 +152,15 @@ class Runner:
                     prom, am = polled
                     busy = [e.key for e in self.s.expect if _matching(prom, e) or _matching(am, e)]
                     try:
-                        up = self.prom.scalar(API_UP)
+                        up = self.prom.scalar(self.s.up_query)
                     except (TransportError, ApiError):
                         up = None
                     if up != 1:
-                        last = f"streamlab API not scraped as up ({API_UP} = {up})"
+                        last = f"target not scraped as up ({self.s.up_query} = {up})"
                     elif busy:
                         last = f"alerts still active from earlier: {', '.join(busy)}"
                     else:
-                        self.log("phase", "settled: API up, expected alerts quiet")
+                        self.log("phase", "settled: target up, expected alerts quiet")
                         return
             if self.clock.now() >= deadline:
                 raise Aborted(f"did not settle within {self.s.settle_max:g}s: {last}")
@@ -190,9 +189,12 @@ class Runner:
         self._annotation = self._annotate(f"fault: {self.injector.describe}", ["fault"])
         hold_until = t0 + self.s.fault.hold_max
         pending = list(zip(self.s.expect, self.result.outcomes, strict=True))
+        loud = [o for e, o in pending if not e.quiet]
+        # Quiet expectations are watched for their whole window, so the fault stays on until it ends.
+        quiet_until = max((t0 + e.fires_within for e in self.s.expect if e.quiet), default=t0)
         while True:
             now = self.clock.now()
-            if all(o.notified_at is not None for _, o in pending) or now >= hold_until:
+            if (all(o.notified_at is not None for o in loud) and now >= quiet_until) or now >= hold_until:
                 break
             self.injector.tick(now)
             self._sleep_until(hold_until)
@@ -211,7 +213,8 @@ class Runner:
                 if o.notified_at is None and _matching(am, e):
                     o.notified_at = now
                     o.ttd = now - t0
-                    self.log("alert", f"detected {e.key} after {o.ttd:.0f}s")
+                    what = "fired (expected quiet)" if e.quiet else "detected"
+                    self.log("alert", f"{what} {e.key} after {o.ttd:.0f}s")
 
     def recover(self) -> None:
         self.load.set_phase("recovery")
@@ -226,7 +229,11 @@ class Runner:
             except (TransportError, ApiError) as e:
                 self.log("note", f"Grafana annotation end skipped: {e}")
         self._annotate("recovery: fault removed", ["recovery"])
-        fired = [(e, o) for e, o in zip(self.s.expect, self.result.outcomes, strict=True) if o.notified_at is not None]
+        fired = [
+            (e, o)
+            for e, o in zip(self.s.expect, self.result.outcomes, strict=True)
+            if o.notified_at is not None and not e.quiet
+        ]
         if not fired:
             return
         deadline = t1 + max(e.resolves_within for e, _ in fired)
@@ -244,8 +251,15 @@ class Runner:
                     self.log("alert", f"resolved {e.key} {o.ttr:.0f}s after recovery")
 
     def judge(self) -> None:
-        for o in self.result.outcomes:
-            if o.notified_at is None:
+        for e, o in zip(self.s.expect, self.result.outcomes, strict=True):
+            if e.quiet:
+                o.passed = o.notified_at is None
+                o.reason = (
+                    f"stayed quiet for {o.fires_within:g}s, as expected"
+                    if o.passed
+                    else f"fired after {o.ttd:.0f}s but must stay quiet"
+                )
+            elif o.notified_at is None:
                 o.reason = f"never fired within {o.fires_within:g}s"
             elif o.ttd > o.fires_within + 1e-6:
                 o.reason = f"fired after {o.ttd:.0f}s, budget {o.fires_within:g}s"

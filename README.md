@@ -91,7 +91,16 @@ expect:
     labels: { slo: streamlab-api-availability }
     fires_within: 90s # fault start -> active in Alertmanager
     resolves_within: 150s # fault removed -> gone from Alertmanager and not firing in Prometheus
+  - alert: SLOErrorBudgetBurnTicket # optional: an alert that must NOT reach Alertmanager
+    labels: { slo: streamlab-api-availability }
+    fires_within: 60s # watched this long after fault start; the fault stays on until then
+    quiet: true
 ```
+
+`up_query` (default `up{job="streamlab-api"}`) is the PromQL that must equal 1 before a run starts.
+Other packages can add fault types: `scenario.parse(doc, fault_types={...})` passes their
+parameters through, and they build their own injectors
+(llm-gameday does this for Ollama and Toxiproxy toxics).
 
 A run goes **settle** (Prometheus and Alertmanager ready, API scraped as up, none of the expected
 alerts active from an earlier drill) → **baseline** under load → **fault** (Grafana annotation

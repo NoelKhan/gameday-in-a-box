@@ -59,6 +59,14 @@ def render(result: dict, narrative: str | None = None) -> str:
         "|---|---|---|---|---|---|---|",
     ]
     for o in r["outcomes"]:
+        if o.get("quiet"):
+            lines.append(
+                f"| `{o['key']}` (must stay quiet) | {_offset(o['pending_at'], base)} "
+                f"| {_offset(o['prom_firing_at'], base)} | {_offset(o['notified_at'], base)} "
+                f"| {_secs(o['ttd'])} (watched {o['fires_within']:g}s) | - "
+                f"| {'pass' if o['passed'] else 'FAIL'}: {o['reason']} |"
+            )
+            continue
         lines.append(
             f"| `{o['key']}` | {_offset(o['pending_at'], base)} | {_offset(o['prom_firing_at'], base)} "
             f"| {_offset(o['notified_at'], base)} | {_secs(o['ttd'])} ({o['fires_within']:g}s) "
@@ -91,7 +99,7 @@ def render(result: dict, narrative: str | None = None) -> str:
     lines += ["", "## Postmortem draft", ""]
     if narrative:
         lines += ["### Narrative (drafted by a local model, check it)", "", narrative.strip(), ""]
-    detected = [o for o in r["outcomes"] if o["ttd"] is not None]
+    detected = [o for o in r["outcomes"] if o["ttd"] is not None and not o.get("quiet")]
     ttd = min((o["ttd"] for o in detected), default=None)
     ttr = max((o["ttr"] for o in detected if o["ttr"] is not None), default=None)
     lines += [

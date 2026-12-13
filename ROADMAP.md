@@ -9,6 +9,8 @@
   assertions, Grafana annotations, timeline.json, report.md with TTD/TTR and a postmortem draft,
   optional Ollama narrative.
 - Fast CI replays recorded drills; the full run does one real drill.
+- Quiet expectations (an alert that must not fire), a configurable `up_query` and extra fault types,
+  so other drill packs (llm-gameday) reuse the engine.
 
 ## v2 ideas
 
@@ -17,8 +19,7 @@
   toxics), CPU or memory pressure, clock skew.
 - Multi-fault scenarios and steps ("latency, then also 5xx after 30s").
 - A webhook receiver so the report includes when the notification would have reached a human.
-- Assert on the Grafana error-budget panel (budget spent during the drill) and on "did not fire"
-  for alerts that must stay quiet (for example: the ticket alert must not page).
+- Assert on the Grafana error-budget panel (budget spent during the drill).
 - Promtail or Alloy shipping container logs to Loki next to the runner's timeline.
 - A `--prod-windows` mode that runs the drill against uncompressed rules for long soak tests.
 - Better narrative prompts (the 1.5B default model is weak) and a postmortem rendered from Jinja.
