@@ -28,6 +28,9 @@ window has no errors in it. In production that is roughly 30 minutes of "still p
 fix. The scenario now allows 150 s, and the recording of the failed run is kept as a test
 ([tests/test_replay.py](tests/test_replay.py)).
 
+[docs/alert-review.md](docs/alert-review.md) shows how to predict these times before a drill and
+how to review an alert from its report.
+
 Other things the drills showed:
 
 - A crash-looping API stops exporting metrics, so the SLO alerts go **quiet** exactly when they are
