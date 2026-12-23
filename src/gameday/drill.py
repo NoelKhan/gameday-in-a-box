@@ -1,7 +1,7 @@
 """Drill mode: compress the time windows of slo-compiler rules so a drill takes minutes, not hours.
 
 slo-compiler writes production windows (5m, 30m, 1h ... 30d) and `for` durations. A drill divides
-every range selector and every `for` by the same factor (20 by default: 1h becomes 3m, 5m becomes
+every range selector, `for` and `keep_firing_for` by the same factor (20 by default: 1h becomes 3m, 5m becomes
 15s). Burn-rate thresholds stay the same, so the alert logic is unchanged; only the clock is faster.
 
 Recording rule names keep their production suffix (`slo:sli_error:ratio_rate5m`), because they are
@@ -55,7 +55,7 @@ def compress_expr(expr: str, factor: int) -> str:
 
 
 def compress_rules(doc: dict, factor: int) -> dict:
-    """Return a copy of a Prometheus rule file with every window and `for` divided by factor."""
+    """Return a copy of a Prometheus rule file with every window, `for` and `keep_firing_for` divided by factor."""
     out = {"groups": []}
     for group in doc.get("groups", []):
         g = dict(group)
@@ -64,8 +64,9 @@ def compress_rules(doc: dict, factor: int) -> dict:
         for rule in group.get("rules", []):
             r = dict(rule)
             r["expr"] = compress_expr(str(rule["expr"]), factor)
-            if "for" in rule:
-                r["for"] = format_duration(scale(parse_duration(rule["for"]), factor))
+            for key in ("for", "keep_firing_for"):
+                if key in rule:
+                    r[key] = format_duration(scale(parse_duration(rule[key]), factor))
             if "alert" in rule:
                 ann = dict(rule.get("annotations", {}))
                 ann["drill"] = f"windows compressed x{factor} by gameday-in-a-box"

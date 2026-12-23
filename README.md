@@ -143,7 +143,7 @@ Exit codes: 0 pass, 1 fail, 2 aborted.
 ### Drill mode
 
 Real burn-rate alerts use windows from 5 minutes to 30 days and `for: 2m`, so a real drill would
-take hours. Drill mode divides every range selector and every `for` by 20 (5m → 15s, 1h → 3m,
+take hours. Drill mode divides every range selector, `for` and `keep_firing_for` by 20 (5m → 15s, 1h → 3m,
 6h → 18m, `for: 2m` → 6s), and Prometheus scrapes and evaluates every 5 s. The burn-rate thresholds
 are unchanged, so the alert logic is the one you ship, on a faster clock. Recording rule names keep
 their production suffix (`slo:sli_error:ratio_rate5m` covers 15 s in drill mode), because they are

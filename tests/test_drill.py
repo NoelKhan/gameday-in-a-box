@@ -59,6 +59,14 @@ def test_compress_rules_scales_for_and_marks_alerts():
     assert doc["groups"][0]["rules"][1]["for"] == "2m"  # input untouched
 
 
+def test_compress_rules_scales_keep_firing_for():
+    """Left alone, a 5m hold would keep a drill's alert on for 5 real minutes, past every clear budget."""
+    rule = {"alert": "A", "expr": "r > 1", "for": "2m", "keep_firing_for": "5m"}
+    out = drill.compress_rules({"groups": [{"name": "g", "rules": [rule]}]}, 20)
+    assert out["groups"][0]["rules"][0]["keep_firing_for"] == "15s"
+    assert rule["keep_firing_for"] == "5m"  # input untouched
+
+
 def test_committed_drill_rules_match_the_committed_slo_rules():
     stale = drill.check_dir(ROOT / "config/rules/slo", ROOT / "config/rules/drill", 20)
     assert stale == [], "run `make rules`"
